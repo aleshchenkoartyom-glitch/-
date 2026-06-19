@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лера — персональная визитка</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        :root{
+            --pink:#e8a0bf;
+            --rose:#d4739d;
+            --blush:#f5d5e0;
+            --cream:#fef6f0;
+            --lavender:#c9b1d0;
+            --sage:#b5c9a8;
+            --peach:#f7c5a8;
+            --warm:#f9e4d4;
+            --text:#5a4a5a;
+            --textlight:#8a7a8a;
+            --bg:#fdf8f5;
+        }
+        body{
+            font-family:'Nunito',sans-serif;
+            background:var(--bg);
+            color:var(--text);
+            line-height:1.8;
+            overflow-x:hidden;
+        }
+        h1,h2,h3{font-family:'Playfair Display',serif;color:var(--rose)}
+
+        /* floating hearts */
+        .hearts-bg{
+            position:fixed;top:0;left:0;width:100%;height:100%;
+            pointer-events:none;z-index:0;overflow:hidden;
+        }
+        .heart-float{
+            position:absolute;
+            font-size:14px;
+            opacity:0;
+            animation:floatHeart linear infinite;
+            color:var(--pink);
+        }
+        @keyframes floatHeart{
+            0%{transform:translateY(100vh) scale(0.5) rotate(0deg);opacity:0}
+            10%{opacity:0.25}
+            90%{opacity:0.15}
+            100%{transform:translateY(-5vh) scale(1.1) rotate(25deg);opacity:0}
+        }
+
+        /* 3D Canvas */
+        #bouquet-container{
+            width:100%;height:420px;position:relative;
+            background:linear-gradient(180deg,#fdf8f5 0%,#fef0f0 30%,#fce4ec 60%,#fdf8f5 100%);
+            cursor:grab;overflow:hidden;
+        }
+        #bouquet-container:active{cursor:grabbing}
+        #bouquet-container canvas{display:block}
+        .drag-hint{
+            position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+            color:var(--lavender);font-size:11px;letter-spacing:.15em;
+            pointer-events:none;user-select:none;
+        }
+
+        /* Decorative divider */
+        .divider{
+            text-align:center;padding:8px 0;color:var(--blush);font-size:22px;
+            letter-spacing:12px;user-select:none;
+        }
+        .pink-line{
+            height:1px;max-width:600px;margin:0 auto;
+            background:linear-gradient(90deg,transparent 5%,#e8a0bf22 20%,var(--pink) 50%,#e8a0bf22 80%,transparent 95%);
+        }
+
+        /* Social cards */
+        .social-grid{
+            display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+            gap:24px;max-width:720px;margin:0 auto;
+        }
+        .social-card{
+            position:relative;
+            display:flex;flex-direction:column;align-items:center;gap:14px;
+            padding:36px 20px 30px;
+            background:linear-gradient(145deg,#fff 0%,#fef6f0 100%);
+            border:1px solid #f5d5e044;
+            border-radius:20px;
+            text-decoration:none;color:var(--text);
+            transition:all .5s cubic-bezier(.25,.8,.25,1);
+            overflow:hidden;
+        }
+        .social-card::before{
+            content:'';position:absolute;top:0;left:0;right:0;height:4px;
+            border-radius:20px 20px 0 0;
+            transition:height .4s ease;
+        }
+        .social-card:hover::before{height:6px}
+        .social-card:hover{
+            transform:translateY(-10px) scale(1.03);
+            box-shadow:0 20px 60px rgba(212,115,157,.15),0 0 0 1px rgba(232,160,191,.2);
+        }
+        .social-card.tg::before{background:linear-gradient(90deg,#2AABEE,#a0d8ef)}
+        .social-card.vk::before{background:linear-gradient(90deg,#5181b8,#99c0e8)}
+        .social-card.inst::before{background:linear-gradient(90deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
+
+        .icon-circle{
+            width:72px;height:72px;border-radius:50%;
+            display:flex;align-items:center;justify-content:center;
+            transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+        }
+        .social-card:hover .icon-circle{transform:scale(1.12) rotate(-5deg)}
+        .icon-circle svg{width:32px;height:32px}
+
+        .tg .icon-circle{background:linear-gradient(135deg,#2AABEE 0%,#a0d8ef 100%)}
+        .tg .icon-circle svg{fill:#fff}
+        .vk .icon-circle{background:linear-gradient(135deg,#5181b8 0%,#99c0e8 100%)}
+        .vk .icon-circle svg{fill:#fff}
+        .inst .icon-circle{background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
+        .inst .icon-circle svg{fill:#fff}
+
+        .card-name{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;color:var(--rose)}
+        .card-user{font-size:12px;color:var(--textlight)}
+
+        /* Phone card */
+        .phone-card{
+            max-width:420px;margin:28px auto 0;
+            padding:22px 28px;
+            background:linear-gradient(145deg,#fff8f5,#fef0ee);
+            border:1px dashed var(--blush);border-radius:16px;
+            text-align:center;color:var(--textlight);font-size:14px;
+        }
+        .phone-card .label{
+            font-family:'Playfair Display',serif;
+            color:var(--rose);font-size:15px;margin-bottom:6px;
+        }
+        .phone-emoji{font-size:18px;margin-right:4px}
+
+        /* Music button */
+        .music-btn{
+            position:fixed;bottom:24px;right:24px;z-index:1000;
+            width:50px;height:50px;border-radius:50%;
+            border:2px solid var(--blush);
+            background:rgba(253,248,245,.92);
+            backdrop-filter:blur(12px);
+            color:var(--rose);cursor:pointer;
+            display:flex;align-items:center;justify-content:center;
+            transition:all .3s;
+            box-shadow:0 4px 20px rgba(212,115,157,.12);
+        }
+        .music-btn:hover{background:#fef0ee;border-color:var(--pink);transform:scale(1.08)}
+        .music-btn svg{width:20px;height:20px;fill:currentColor}
+
+        /* Sections */
+        .sec-inner{max-width:700px;margin:0 auto;padding:60px 24px}
+        .sec-title{
+            text-align:center;font-size:30px;font-weight:600;
+            margin-bottom:40px;position:relative;
+        }
+        .sec-title::after{
+            content:'';display:block;width:50px;height:2px;
+            background:var(--pink);margin:12px auto 0;border-radius:1px;
+        }
+
+        .bio-text{
+            font-size:15px;color:var(--text);text-align:left;
+            margin-bottom:20px;padding-left:18px;
+            border-left:2px solid var(--blush);
+        }
+        .bio-fun{
+            font-style:italic;color:var(--lavender);
+        }
+
+        .disclaimer-box{
+            margin-top:16px;padding:24px 28px;
+            background:linear-gradient(135deg,#fef6f0,#fce4ec44);
+            border:1px dashed var(--pink);border-radius:16px;
+            text-align:center;
+        }
+        .disclaimer-box p{font-size:14px;color:var(--textlight);margin-bottom:12px;line-height:1.9}
+        .disclaimer-box p:last-child{margin-bottom:0}
+
+        /* Love banner */
+        .love-banner{
+            text-align:center;padding:50px 20px;
+            background:linear-gradient(180deg,transparent,#fce4ec33,transparent);
+        }
+        .love-banner h2{
+            font-size:28px;font-style:italic;font-weight:400;
+            color:var(--rose);letter-spacing:.04em;
+        }
+        .love-sub{color:var(--lavender);font-size:13px;margin-top:8px;letter-spacing:.08em}
+
+        footer{
+            text-align:center;padding:32px 20px;
+            color:var(--blush);font-size:11px;letter-spacing:.12em;
+        }
+
+        /* Animations */
+        @keyframes fadeUp{
+            from{opacity:0;transform:translateY(40px)}
+            to{opacity:1;transform:translateY(0)}
+        }
+        @keyframes softPulse{
+            0%,100%{transform:scale(1)}
+            50%{transform:scale(1.02)}
+        }
+        .anim{opacity:0}
+        .anim.visible{animation:fadeUp .8s ease forwards}
+        .anim-d1{animation-delay:.1s!important}
+        .anim-d2{animation-delay:.25s!important}
+        .anim-d3{animation-delay:.4s!important}
+        .anim-d4{animation-delay:.55s!important}
+        .anim-d5{animation-delay:.7s!important}
+        .anim-d6{animation-delay:.85s!important}
+
+        @keyframes shimmer{
+            0%{background-position:-200% center}
+            100%{background-position:200% center}
+        }
+        .name-shimmer{
+            background:linear-gradient(90deg,var(--rose) 0%,#f0b8d0 25%,var(--peach) 50%,#f0b8d0 75%,var(--rose) 100%);
+            background-size:200% auto;
+            -webkit-background-clip:text;
+            -webkit-text-fill-color:transparent;
+            background-clip:text;
+            animation:shimmer 4s linear infinite;
+        }
+
+        ::-webkit-scrollbar{width:6px}
+        ::-webkit-scrollbar-track{background:var(--bg)}
+        ::-webkit-scrollbar-thumb{background:var(--blush);border-radius:3px}
+        ::-webkit-scrollbar-thumb:hover{background:var(--pink)}
+
+        @media(max-width:640px){
+            #bouquet-container{height:320px}
+            .sec-inner{padding:44px 18px}
+            .sec-title{font-size:24px;margin-bottom:28px}
+            h1{font-size:32px!important}
+            .social-grid{grid-template-columns:1fr}
+        }
+    </style>
+</head>
+<body>
+
+<!-- Floating hearts background -->
+<div class="hearts-bg" id="heartsContainer"></div>
+
+<!-- Music button -->
+<button id="musicBtn" class="music-btn" title="Фоновая музыка">
+    <svg id="playIco" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    <svg id="pauseIco" viewBox="0 0 24 24" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+</button>
+
+<!-- ===== 3D BOUQUET HEADER ===== -->
+<header>
+    <div id="bouquet-container">
+        <span class="drag-hint">покрути букетик мышкой</span>
+    </div>
+</header>
+
+<!-- ===== NAME ===== -->
+<section style="text-align:center;padding:48px 20px" class="anim anim-d1">
+    <h1 style="font-size:52px;letter-spacing:.12em;margin-bottom:8px" class="name-shimmer">Лера</h1>
+    <p style="color:var(--lavender);font-size:13px;letter-spacing:.2em">персональная визитка</p>
+</section>
+
+<div class="divider">. . .</div>
+<div class="pink-line"></div>
+
+<!-- ===== LOVE BANNER ===== -->
+<section class="love-banner anim anim-d2">
+    <h2>Очень любит своего Тёму</h2>
+    <p class="love-sub">и это не обсуждается</p>
+</section>
+
+<div class="pink-line"></div>
+
+<!-- ===== CONTACTS ===== -->
+<section>
+    <div class="sec-inner">
+        <h2 class="sec-title anim anim-d2">Мои сети</h2>
+        <div class="social-grid">
+
+            <!-- Telegram -->
+            <a href="https://t.me/victimww" target="_blank" rel="noopener" class="social-card tg anim anim-d3">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                </div>
+                <span class="card-name">Telegram</span>
+                <span class="card-user">@victimww</span>
+            </a>
+
+            <!-- VK -->
+            <a href="https://vk.ru/victimv" target="_blank" rel="noopener" class="social-card vk anim anim-d4">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.862-.523-2.049-1.712-1.033-1.033-1.49-1.172-1.744-1.172-.356 0-.458.102-.458.593v1.562c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4 8.57 4 8.096c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.743c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.253-1.406 2.149-3.574 2.149-3.574.119-.254.322-.491.762-.491h1.744c.525 0 .643.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.049.17.474-.085.712-.576.712z"/></svg>
+                </div>
+                <span class="card-name">ВКонтакте</span>
+                <span class="card-user">@victimv</span>
+            </a>
+
+            <!-- Instagram -->
+            <a href="https://www.instagram.com/v_ownner?igsh=MWl3d3p1amZidXo1eA==" target="_blank" rel="noopener" class="social-card inst anim anim-d5">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+                </div>
+                <span class="card-name">Instagram</span>
+                <span class="card-user">@v_ownner</span>
+            </a>
+        </div>
+
+        <!-- Phone -->
+        <div class="phone-card anim anim-d6">
+            <div class="label">Телефон</div>
+            <span class="phone-emoji">&#128140;</span> Рассекречен только для добрых и любимых людей
+        </div>
+    </div>
+</section>
+
+<div class="divider">. . .</div>
+<div class="pink-line"></div>
+
+<!-- ===== ABOUT / RESUME ===== -->
+<section>
+    <div class="sec-inner">
+        <h2 class="sec-title anim">Немного обо мне</h2>
+
+        <p class="bio-text anim">
+            Лера -- будущий педагог с невероятным запасом терпения, любви и печенек. Учится на учителя, потому что искренне верит: каждый ребёнок -- это маленькая вселенная, которую нужно бережно раскрыть, а не форматировать под стандартный шаблон. Её занятия всегда начинаются с улыбки и заканчиваются тем, что дети не хотят уходить домой.
+        </p>
+
+        <p class="bio-text anim">
+            Чай -- это не просто напиток, а философия жизни. Утренний чай задаёт настроение на весь день, дневной -- помогает пережить пары, а вечерний -- создаёт идеальную атмосферу для уютных посиделок с печеньками. К слову о печеньках: расход составляет примерно одну пачку за вечер, и это считается нормой, а не проблемой.
+        </p>
+
+        <p class="bio-text anim">
+            Безумно любит детей и считает, что в каждом маленьком хулигане скрывается будущий гений. Умеет находить подход даже к самым капризным воспитанникам -- достаточно пары волшебных слов и одной истории про дракона, который боялся темноты.
+        </p>
+
+        <p class="bio-text anim">
+            Очень любит своего Тёму. Это не пункт резюме, но это важнее любого диплома. Тёма -- это тот человек, ради которого хочется становиться лучше, печь больше печенек и заваривать самый вкусный чай на свете.
+        </p>
+
+        <p class="bio-text bio-fun anim">
+            Из секретного досье: в 2019 году была тайно завербована Межгалактическим Советом Педагогов для обучения инопланетных детей на планете Цукерия-7. За три недели научила семнадцать маленьких осьминожек читать по слогам и делать оригами. Получила орден «Звёздный мелок III степени» и пожизненный запас космических печенек. По возвращении на Землю обнаружила, что умеет заваривать чай силой мысли, но пользуется этим только в экстренных случаях (когда чайник далеко, а вставать лень). Также ходят слухи, что её улыбка способна остановить плач любого ребёнка в радиусе трёх километров -- данный феномен до сих пор изучается учёными Оксфорда.
+        </p>
+
+        <div class="disclaimer-box anim">
+            <p>Последний абзац, конечно же, шутка.</p>
+            <p>Хотя... кто знает.</p>
+            <p>По всем вопросам можно обращаться к Рику Санчезу из «Рик и Морти» -- он точно разберётся. А если Рик будет занят спасением очередной вселенной, то пишите в соц. сети выше.</p>
+        </div>
+    </div>
+</section>
+
+<div class="divider">. . .</div>
+<div class="pink-line"></div>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+    <p>Сделано с любовью для Леры</p>
+</footer>
+
+<!-- ===== THREE.JS 3D BOUQUET ===== -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const container = document.getElementById('bouquet-container');
+let W = container.clientWidth;
+let H = container.clientHeight;
+
+const scene = new THREE.Scene();
+scene.background = null;
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setClearColor(0x000000, 0);
+renderer.setSize(W, H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+container.insertBefore(renderer.domElement, container.firstChild);
+
+const camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 100);
+camera.position.set(0, 4.5, 9);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.enableZoom = false;
+controls.enablePan = false;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.2;
+controls.minPolarAngle = Math.PI / 5;
+controls.maxPolarAngle = Math.PI / 2.1;
+controls.target.set(0, 2.2, 0);
+
+// --- Lighting ---
+scene.add(new THREE.AmbientLight(0xffe4ec, 0.7));
+const sun = new THREE.DirectionalLight(0xfff5ee, 2.2);
+sun.position.set(5, 10, 5);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xd4a0c8, 1.0);
+fill.position.set(-5, 5, -3);
+scene.add(fill);
+const rim = new THREE.PointLight(0xffc0cb, 0.6, 12);
+rim.position.set(0, 6, -4);
+scene.add(rim);
+
+// --- Materials ---
+const stemMat = new THREE.MeshStandardMaterial({color:0x5a8a4a, roughness:0.6, metalness:0.1});
+const leafMat = new THREE.MeshStandardMaterial({color:0x6aaa55, roughness:0.5, metalness:0.05, side:THREE.DoubleSide});
+const wrapMat = new THREE.MeshStandardMaterial({color:0xf5d5e0, roughness:0.35, metalness:0.05, side:THREE.DoubleSide});
+const wrapMat2 = new THREE.MeshStandardMaterial({color:0xe8a0bf, roughness:0.3, metalness:0.08, side:THREE.DoubleSide});
+const ribbonMat = new THREE.MeshStandardMaterial({color:0xd4739d, roughness:0.25, metalness:0.15});
+
+const petalColors = [
+    0xffb6c1, // light pink
+    0xff69b4, // hot pink
+    0xffc0cb, // pink
+    0xffa0b4, // rose
+    0xffe4e1, // misty rose
+    0xf08080, // light coral
+    0xffddee, // pale pink
+    0xff85a2, // medium pink
+    0xc9b1d0, // lavender
+    0xffd1dc, // pastel pink
+];
+
+function makePetalMat(color){
+    return new THREE.MeshStandardMaterial({
+        color, roughness:0.4, metalness:0.02, side:THREE.DoubleSide
+    });
+}
+
+// --- Rose flower ---
+function makeRose(petalColor, size=1){
+    const rose = new THREE.Group();
+    const mat = makePetalMat(petalColor);
+    const layers = 5;
+    for(let layer=0; layer<layers; layer++){
+        const count = 5 + layer * 2;
+        const r = 0.15 + layer * 0.12;
+        const h = 0.38 - layer * 0.06;
+        for(let i=0; i<count; i++){
+            const angle = (i / count) * Math.PI * 2 + layer * 0.3;
+            const petalShape = new THREE.Shape();
+            petalShape.moveTo(0, 0);
+            petalShape.quadraticCurveTo(0.08, 0.12, 0.0, 0.22);
+            petalShape.quadraticCurveTo(-0.08, 0.12, 0, 0);
+
+            const geom = new THREE.ExtrudeGeometry(petalShape, {
+                depth:0.008, bevelEnabled:true,
+                bevelThickness:0.005, bevelSize:0.005, bevelSegments:2
+            });
+            const petal = new THREE.Mesh(geom, mat);
+            petal.scale.setScalar(size * (0.6 + layer * 0.15));
+            petal.position.set(
+                Math.cos(angle) * r * size * 0.5,
+                h * size,
+                Math.sin(angle) * r * size * 0.5
+            );
+            petal.rotation.x = -0.3 - layer * 0.22;
+            petal.rotation.y = angle;
+            petal.rotation.z = 0.1 * Math.sin(angle);
+            rose.add(petal);
+        }
+    }
+    // Center bud
+    const budGeom = new THREE.SphereGeometry(0.08 * size, 8, 8);
+    const bud = new THREE.Mesh(budGeom, mat);
+    bud.position.y = 0.4 * size;
+    rose.add(bud);
+
+    return rose;
+}
+
+// --- Simple daisy-like flower ---
+function makeDaisy(petalColor, size=1){
+    const g = new THREE.Group();
+    const mat = makePetalMat(petalColor);
+    const centerMat = new THREE.MeshStandardMaterial({color:0xffee88, roughness:0.5});
+    const petals = 8;
+    for(let i=0; i<petals; i++){
+        const a = (i/petals)*Math.PI*2;
+        const pGeom = new THREE.CapsuleGeometry(0.05*size, 0.2*size, 4, 8);
+        const p = new THREE.Mesh(pGeom, mat);
+        p.position.set(Math.cos(a)*0.18*size, 0, Math.sin(a)*0.18*size);
+        p.rotation.z = Math.cos(a)*0.5;
+        p.rotation.x = Math.sin(a)*0.5;
+        g.add(p);
+    }
+    const cGeom = new THREE.SphereGeometry(0.1*size, 8, 8);
+    const c = new THREE.Mesh(cGeom, centerMat);
+    g.add(c);
+    return g;
+}
+
+// --- Tulip-like bud ---
+function makeTulip(petalColor, size=1){
+    const g = new THREE.Group();
+    const mat = makePetalMat(petalColor);
+    for(let i=0; i<6; i++){
+        const a = (i/6)*Math.PI*2;
+        const pGeom = new THREE.SphereGeometry(0.1*size, 8, 8);
+        pGeom.scale(0.6, 1.4, 0.6);
+        const p = new THREE.Mesh(pGeom, mat);
+        p.position.set(Math.cos(a)*0.06*size, 0.05*size, Math.sin(a)*0.06*size);
+        p.rotation.z = Math.cos(a)*0.2;
+        p.rotation.x = Math.sin(a)*0.2;
+        g.add(p);
+    }
+    return g;
+}
+
+// --- Build Bouquet ---
+const bouquet = new THREE.Group();
+
+const flowerData = [
+    // [type, x-angle, z-angle, stemLen, colorIdx, size]
+    ['rose',  0,     0,    2.8, 0, 1.2],
+    ['rose',  0.3,   0.25, 2.5, 1, 1.0],
+    ['rose', -0.25,  0.3,  2.6, 3, 1.1],
+    ['rose',  0.35, -0.3,  2.4, 2, 0.95],
+    ['rose', -0.3,  -0.25, 2.5, 4, 1.05],
+    ['daisy', 0.45,  0.1,  2.3, 6, 0.9],
+    ['daisy',-0.15, -0.45, 2.2, 9, 0.85],
+    ['tulip', 0.1,   0.4,  2.4, 5, 1.0],
+    ['tulip',-0.4,   0.05, 2.3, 7, 0.9],
+    ['rose',  0.5,  -0.15, 2.1, 8, 0.8],
+    ['daisy',-0.5,   0.35, 2.0, 6, 0.75],
+    ['tulip', 0.2,  -0.5,  2.2, 5, 0.85],
+];
+
+flowerData.forEach(([type, ax, az, sLen, ci, sz]) => {
+    const fGroup = new THREE.Group();
+
+    // Stem
+    const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(Math.sin(az)*sLen*0.3, sLen*0.5, Math.sin(ax)*sLen*0.3),
+        new THREE.Vector3(Math.sin(az)*sLen*0.5, sLen, Math.sin(ax)*sLen*0.5)
+    );
+    const tubeGeom = new THREE.TubeGeometry(curve, 12, 0.03, 6, false);
+    const stem = new THREE.Mesh(tubeGeom, stemMat);
+    fGroup.add(stem);
+
+    // Leaf on stem
+    if(Math.random() > 0.3){
+        const leafShape = new THREE.Shape();
+        leafShape.moveTo(0, 0);
+        leafShape.quadraticCurveTo(0.12, 0.15, 0, 0.35);
+        leafShape.quadraticCurveTo(-0.12, 0.15, 0, 0);
+        const leafGeom = new THREE.ShapeGeometry(leafShape);
+        const leaf = new THREE.Mesh(leafGeom, leafMat);
+        const lp = curve.getPointAt(0.35);
+        leaf.position.copy(lp);
+        leaf.rotation.set(Math.random()-0.5, Math.random()*Math.PI, Math.random()-0.5);
+        leaf.scale.setScalar(0.8 + Math.random()*0.5);
+        fGroup.add(leaf);
+    }
+
+    // Flower head
+    let flower;
+    const col = petalColors[ci % petalColors.length];
+    if(type === 'rose') flower = makeRose(col, sz);
+    else if(type === 'daisy') flower = makeDaisy(col, sz);
+    else flower = makeTulip(col, sz);
+
+    const tip = curve.getPointAt(1);
+    flower.position.copy(tip);
+    flower.rotation.set(ax*0.3, 0, az*0.3);
+    fGroup.add(flower);
+
+    bouquet.add(fGroup);
+});
+
+// --- Wrapping paper (cone shape) ---
+const wrapGeom = new THREE.ConeGeometry(1.4, 2.2, 12, 1, true);
+const wrap = new THREE.Mesh(wrapGeom, wrapMat);
+wrap.position.y = 0.6;
+bouquet.add(wrap);
+
+// Inner wrap layer
+const wrapGeom2 = new THREE.ConeGeometry(1.25, 1.8, 10, 1, true);
+const wrap2 = new THREE.Mesh(wrapGeom2, wrapMat2);
+wrap2.position.y = 0.85;
+wrap2.rotation.y = 0.3;
+bouquet.add(wrap2);
+
+// Ruffled top edge of wrapping
+for(let i=0; i<16; i++){
+    const a = (i/16)*Math.PI*2;
+    const ruffleShape = new THREE.Shape();
+    ruffleShape.moveTo(0,0);
+    ruffleShape.quadraticCurveTo(0.15,0.1,0,0.2);
+    ruffleShape.quadraticCurveTo(-0.15,0.1,0,0);
+    const rg = new THREE.ShapeGeometry(ruffleShape);
+    const rf = new THREE.Mesh(rg, i%2===0 ? wrapMat : wrapMat2);
+    rf.position.set(Math.cos(a)*1.3, 1.7, Math.sin(a)*1.3);
+    rf.rotation.y = -a;
+    rf.rotation.x = -0.5;
+    rf.scale.setScalar(1.2);
+    bouquet.add(rf);
+}
+
+// --- Ribbon bow ---
+function makeRibbonLoop(ry){
+    const shape = new THREE.Shape();
+    shape.moveTo(0,0);
+    shape.bezierCurveTo(0.3,0.4, 0.5,0.5, 0.15,0.05);
+    shape.bezierCurveTo(0.5,-0.4, 0.3,-0.5, 0,0);
+    const geom = new THREE.ExtrudeGeometry(shape,{
+        depth:0.04, bevelEnabled:true, bevelThickness:0.01,
+        bevelSize:0.01, bevelSegments:2
+    });
+    const m = new THREE.Mesh(geom, ribbonMat);
+    m.rotation.y = ry;
+    return m;
+}
+const bow = new THREE.Group();
+const loop1 = makeRibbonLoop(0);
+loop1.scale.setScalar(1.2);
+bow.add(loop1);
+const loop2 = makeRibbonLoop(Math.PI);
+loop2.scale.setScalar(1.2);
+bow.add(loop2);
+const loop3 = makeRibbonLoop(Math.PI/2);
+loop3.scale.setScalar(0.9);
+bow.add(loop3);
+const loop4 = makeRibbonLoop(-Math.PI/2);
+loop4.scale.setScalar(0.9);
+bow.add(loop4);
+
+const knotGeom = new THREE.SphereGeometry(0.08, 8, 8);
+const knot = new THREE.Mesh(knotGeom, ribbonMat);
+bow.add(knot);
+
+// Ribbon tails
+for(let side of [-1, 1]){
+    const tailCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0,0,0),
+        new THREE.Vector3(side*0.3, -0.35, 0.05),
+        new THREE.Vector3(side*0.15, -0.6, -0.05)
+    );
+    const tailGeom = new THREE.TubeGeometry(tailCurve, 8, 0.025, 4, false);
+    const tail = new THREE.Mesh(tailGeom, ribbonMat);
+    bow.add(tail);
+}
+
+bow.position.set(0, 1.3, 1.3);
+bow.rotation.x = -0.3;
+bow.scale.setScalar(1.1);
+bouquet.add(bow);
+
+// Add large decorative leaves around the base
+for(let i=0; i<8; i++){
+    const a = (i/8)*Math.PI*2;
+    const bigLeafShape = new THREE.Shape();
+    bigLeafShape.moveTo(0,0);
+    bigLeafShape.quadraticCurveTo(0.2, 0.35, 0, 0.7);
+    bigLeafShape.quadraticCurveTo(-0.2, 0.35, 0, 0);
+    const blg = new THREE.ShapeGeometry(bigLeafShape);
+    const bl = new THREE.Mesh(blg, leafMat);
+    bl.position.set(Math.cos(a)*0.9, 1.5, Math.sin(a)*0.9);
+    bl.rotation.y = -a + Math.PI;
+    bl.rotation.x = -0.7;
+    bl.scale.setScalar(0.9 + Math.random()*0.3);
+    bouquet.add(bl);
+}
+
+scene.add(bouquet);
+
+// --- Resize ---
+window.addEventListener('resize', () => {
+    W = container.clientWidth;
+    H = container.clientHeight;
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+    renderer.setSize(W, H);
+});
+
+// --- Gentle bob animation ---
+let t = 0;
+function animate(){
+    requestAnimationFrame(animate);
+    t += 0.008;
+    bouquet.position.y = Math.sin(t) * 0.08;
+    bouquet.rotation.y = Math.sin(t * 0.5) * 0.02;
+    controls.update();
+    renderer.render(scene, camera);
+}
+animate();
+</script>
+
+<!-- ===== FLOATING HEARTS ===== -->
+<script>
+(function(){
+    const c = document.getElementById('heartsContainer');
+    const hearts = ['\u2764','\u2665','\u2661','\u2763','\u2766','\uD83C\uDF38','\uD83C\uDF3A'];
+    function spawn(){
+        const h = document.createElement('span');
+        h.className = 'heart-float';
+        h.textContent = hearts[Math.floor(Math.random()*hearts.length)];
+        h.style.left = Math.random()*100 + '%';
+        h.style.fontSize = (10 + Math.random()*14) + 'px';
+        h.style.animationDuration = (12 + Math.random()*18) + 's';
+        h.style.animationDelay = Math.random()*5 + 's';
+        c.appendChild(h);
+        setTimeout(()=>h.remove(), 32000);
+    }
+    for(let i=0;i<15;i++) setTimeout(spawn, i*800);
+    setInterval(spawn, 2200);
+})();
+</script>
+
+<!-- ===== INTERSECTION OBSERVER FOR ANIMATIONS ===== -->
+<script>
+(function(){
+    const els = document.querySelectorAll('.anim');
+    const obs = new IntersectionObserver((entries)=>{
+        entries.forEach(e=>{
+            if(e.isIntersecting){
+                e.target.classList.add('visible');
+                obs.unobserve(e.target);
+            }
+        });
+    },{threshold:0.15});
+    els.forEach(el=>obs.observe(el));
+})();
+</script>
+
+<!-- ===== AMBIENT MUSIC (Web Audio API) ===== -->
+<script>
+(function(){
+    let ctx=null, playing=false;
+    const btn=document.getElementById('musicBtn');
+    const ico1=document.getElementById('playIco');
+    const ico2=document.getElementById('pauseIco');
+
+    function build(){
+        ctx = new (window.AudioContext||window.webkitAudioContext)();
+        const master = ctx.createGain();
+        master.gain.value = 0.08;
+        master.connect(ctx.destination);
+
+        // Reverb delay
+        const dly = ctx.createDelay(); dly.delayTime.value=0.7;
+        const fb = ctx.createGain(); fb.gain.value=0.2;
+        const df = ctx.createBiquadFilter(); df.type='lowpass'; df.frequency.value=600;
+        dly.connect(df); df.connect(fb); fb.connect(dly); dly.connect(master);
+
+        const dly2 = ctx.createDelay(); dly2.delayTime.value=1.4;
+        const fb2 = ctx.createGain(); fb2.gain.value=0.12;
+        const df2 = ctx.createBiquadFilter(); df2.type='lowpass'; df2.frequency.value=400;
+        dly2.connect(df2); df2.connect(fb2); fb2.connect(dly2); dly2.connect(master);
+
+        // Warm dreamy chord: Cmaj7 voiced softly
+        const voices=[
+            {f:130.81,t:'sine',v:0.05},    // C3
+            {f:164.81,t:'sine',v:0.035},   // E3
+            {f:196.00,t:'sine',v:0.03},    // G3
+            {f:246.94,t:'sine',v:0.025},   // B3
+            {f:261.63,t:'triangle',v:0.015},// C4
+            {f:329.63,t:'sine',v:0.012},   // E4
+            {f:392.00,t:'sine',v:0.008},   // G4
+            {f:493.88,t:'sine',v:0.005},   // B4
+        ];
+        const ns=[];
+        voices.forEach(v=>{
+            const o=ctx.createOscillator();
+            const g=ctx.createGain();
+            const flt=ctx.createBiquadFilter();
+            o.type=v.t;o.frequency.value=v.f;
+            o.detune.value=(Math.random()-0.5)*6;
+            flt.type='lowpass';flt.frequency.value=350+Math.random()*200;flt.Q.value=0.3;
+            g.gain.value=v.v;
+            o.connect(flt);flt.connect(g);g.connect(master);g.connect(dly);g.connect(dly2);
+            o.start();ns.push({o,g,flt});
+        });
+
+        // Gentle LFO for filter
+        const lfo=ctx.createOscillator();
+        const lg=ctx.createGain();
+        lfo.type='sine';lfo.frequency.value=0.05;lg.gain.value=50;
+        lfo.connect(lg);ns.forEach(n=>lg.connect(n.flt.frequency));lfo.start();
+
+        // Volume swell LFO
+        const lfo2=ctx.createOscillator();
+        const lg2=ctx.createGain();
+        lfo2.type='sine';lfo2.frequency.value=0.025;lg2.gain.value=0.015;
+        lfo2.connect(lg2);lg2.connect(master.gain);lfo2.start();
+
+        playing=true; updateUI();
+    }
+
+    function updateUI(){
+        ico1.style.display=playing?'none':'block';
+        ico2.style.display=playing?'block':'none';
+    }
+
+    btn.addEventListener('click',()=>{
+        if(!ctx){build();return}
+        if(ctx.state==='running'){ctx.suspend();playing=false}
+        else{ctx.resume();playing=true}
+        updateUI();
+    });
+})();
+</script>
+
+</body>
+</html>
